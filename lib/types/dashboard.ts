@@ -46,7 +46,8 @@ export interface HeatmapSummary {
 }
 
 export interface LivePaymentTicker {
-  amount: number;
+  /** null without the REVENUE_DASHBOARD right */
+  amount: number | null;
   account: string;
   timeAgo: string;
   healthyRouters: number;
@@ -62,10 +63,11 @@ export interface DashboardOverviewData {
   lastHourTrafficGb: number;
 
   // KPI Cards
-  revenueToday: number;
+  /** Money fields are null when the role does not hold the REVENUE_DASHBOARD right. */
+  revenueToday: number | null;
   /** Today so far against yesterday up to the same time of day; null when yesterday had no revenue by then. */
   revenueTodayChangePercent: number | null;
-  mobileMoneyRevenueToday: number;
+  mobileMoneyRevenueToday: number | null;
   /** Currently valid PPPoE subscriptions. */
   activeSubscriptionsCount: number;
   /** Per-service split of onlineSubscribersCount; null/absent when the backend could not read it. */
@@ -100,7 +102,8 @@ export interface DashboardOverviewData {
   companiesActiveCount?: number | null;
   todayRecentPayments: {
     id: string;
-    amount: number;
+    /** null without the REVENUE_DASHBOARD right */
+    amount: number | null;
     account: string;
     timeAgo: string;
   }[];

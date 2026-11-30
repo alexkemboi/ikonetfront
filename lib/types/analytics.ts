@@ -254,15 +254,16 @@ export interface RouterPerformanceRow {
   status: "ONLINE" | "OFFLINE" | "UNKNOWN";
   lastSeenAt: string | null;
   subscriberCount: number;
-  revenueAmount: string;
+  /** null without the REVENUE_DASHBOARD right */
+  revenueAmount: string | null;
   currency: string;
   sessionCount: number;
   dataTransferredBytes: number;
-  revenueSharePercent: string;
+  revenueSharePercent: string | null;
 }
 
 export interface AnalyticsRouters extends Section {
-  performance: Panel<{ rows: RouterPerformanceRow[]; totalRevenue: string; unattributedRevenue: string | null; currency: string }>;
+  performance: Panel<{ rows: RouterPerformanceRow[]; totalRevenue: string | null; unattributedRevenue: string | null; currency: string }>;
 }
 
 export interface RouterOption {
@@ -302,3 +303,70 @@ export interface AnalyticsTargets {
 export type Loaded<T> =
   | { success: true; data: T; requestId?: string }
   | { success: false; message: string; requestId?: string };
+
+// ------------------------------------------------------ dashboard revenue
+
+/**
+ * The Overview's revenue charts (GET /dashboard/revenue, REVENUE_DASHBOARD right). Money actually
+ * collected: successful payments net of processed refunds; failed, pending, cancelled and fully
+ * reversed payments are left out.
+ */
+export interface CollectionPoint {
+  bucketStart: string;
+  label: string;
+  amount: string;
+  payments: number;
+  previousBucketStart: string | null;
+  previousAmount: string;
+  previousPayments: number;
+}
+
+export interface Collections {
+  amount: string;
+  payments: number;
+  previousAmount: string;
+  previousPayments: number;
+  deltaPercent: string | null;
+  comparison: Comparison;
+  paymentsDeltaPercent: string | null;
+  /** null when there were no payments */
+  averagePayment: string | null;
+  /** the bucket that collected most; null when nothing was collected */
+  best: CollectionPoint | null;
+  currency: string;
+  interval: AnalyticsInterval;
+  points: CollectionPoint[];
+}
+
+export interface HourPoint {
+  hour: number;
+  label: string;
+  /** null for an hour of today that has not started */
+  amount: string | null;
+  cumulative: string | null;
+  previousAmount: string;
+  previousCumulative: string;
+}
+
+export interface DayComparison {
+  date: string;
+  previousDate: string;
+  /** the day is today, still running: compared with the day before up to the same time */
+  inProgress: boolean;
+  amount: string;
+  payments: number;
+  previousAmount: string;
+  previousPayments: number;
+  previousSameTimeAmount: string | null;
+  previousSameTimePayments: number;
+  comparedWith: "SAME_TIME" | "FULL_DAY";
+  deltaPercent: string | null;
+  comparison: Comparison;
+  currency: string;
+  hours: HourPoint[];
+}
+
+export interface DashboardRevenue extends Section {
+  collections: Panel<Collections>;
+  dayComparison: Panel<DayComparison>;
+}

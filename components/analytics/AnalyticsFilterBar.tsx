@@ -33,10 +33,16 @@ export function AnalyticsFilterBar({
   filters,
   routers,
   today,
+  pathname = "/analytics",
+  sticky = true,
 }: {
   filters: AnalyticsFilters;
-  /** null when the list could not be loaded; the page still works for all routers */
-  routers: RouterOption[] | null;
+  /** the page the filters belong to: they navigate to it */
+  pathname?: string;
+  /** stays in view while a long page scrolls */
+  sticky?: boolean;
+  /** null when the list could not be loaded (the page still works for all routers); undefined: no router filter */
+  routers?: RouterOption[] | null;
   /** today as YYYY-MM-DD, the last day a report can end on */
   today: string;
 }) {
@@ -52,14 +58,16 @@ export function AnalyticsFilterBar({
       ...next,
     };
     startTransition(() =>
-      router.push(analyticsHref(target), { scroll: false }),
+      router.push(analyticsHref(target, pathname), { scroll: false }),
     );
   };
 
   return (
     <div
       className={cn(
-        "sticky top-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",
+        "flex flex-wrap items-center justify-between gap-3",
+        sticky &&
+          "sticky top-0 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",
         pending && "opacity-70",
       )}
       aria-busy={pending}
@@ -79,7 +87,7 @@ export function AnalyticsFilterBar({
                 from: undefined,
                 to: undefined,
                 interval: undefined,
-              })}
+              }, pathname)}
               scroll={false}
               aria-current={selected ? "page" : undefined}
               className={cn(tab, selected ? tabOn : tabOff)}
@@ -104,7 +112,7 @@ export function AnalyticsFilterBar({
         </button>
       </nav>
 
-      <Select
+      {routers !== undefined && <Select
         value={filters.routerId ?? "all"}
         onValueChange={(value) =>
           go({ routerId: value === "all" ? undefined : value })
@@ -132,7 +140,7 @@ export function AnalyticsFilterBar({
             </SelectItem>
           ))}
         </SelectContent>
-      </Select>
+      </Select>}
 
       {customOpen && (
         <CustomDatesDialog
