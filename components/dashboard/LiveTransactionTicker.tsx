@@ -38,7 +38,8 @@ export function LiveTransactionTicker({ ticker, routerTraffic }: Props) {
  {ticker.timeAgo ? (
  <>
  <span className="text-zinc-200">
- Payment of <strong className="font-semibold text-foreground">Ksh {ticker.amount}</strong> from{" "}
+ {/* the amount is left out for roles without revenue access */}
+ {ticker.amount != null ? <>Payment of <strong className="font-semibold text-foreground">Ksh {ticker.amount}</strong> from{" "}</> : <>Payment received from{" "}</>}
  <strong className="font-sans tabular-nums text-amber-400">{ticker.account}</strong>
  </span>
  <span className="text-xs text-muted-foreground">· {ticker.timeAgo}</span>

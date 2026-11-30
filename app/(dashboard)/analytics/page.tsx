@@ -17,6 +17,8 @@ import { BackToTop } from "@/components/analytics/BackToTop";
 import { SectionHeading, SectionSkeleton } from "@/components/analytics/PanelCard";
 import { analyticsApiQuery, analyticsHref, parseAnalyticsFilters } from "@/lib/analytics/filters";
 import { getPermissionForRoute } from "@/lib/data/nav";
+import { getAccess } from "@/lib/data/access";
+import { can } from "@/lib/access";
 import { LiveDataRefresh } from "@/providers/MonitoringHeartbeat";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +39,8 @@ export default async function AnalyticsPage({
   const pagePerms = await getPermissionForRoute("/analytics");
   if (!pagePerms.canView) redirect("/dashboard");
 
+  // money panels follow the REVENUE_DASHBOARD right (Access Control); the API withholds them too
+  const showRevenue = can(await getAccess(), "REVENUE_DASHBOARD", "VIEW");
   const filters = parseAnalyticsFilters(await searchParams);
   const routers = await getAnalyticsRouterOptions();
   // the last day a report can end on; the backend re-checks against the company's own time zone
@@ -71,7 +75,7 @@ export default async function AnalyticsPage({
           <AnalyticsFilterBar filters={filters} routers={routers.success ? routers.data : null} today={today} />
 
           <Suspense key={`summary-${summaryKey}`} fallback={<SectionSkeleton label="summary" panels={["wide", "wide"]} />}>
-            <SummarySection filters={filters} />
+            <SummarySection filters={filters} showRevenue={showRevenue} />
           </Suspense>
 
           <section aria-labelledby="analytics-targets" className="space-y-3">
@@ -81,12 +85,14 @@ export default async function AnalyticsPage({
             </Suspense>
           </section>
 
-          <section aria-labelledby="analytics-revenue" className="space-y-3">
-            <SectionHeading id="analytics-revenue">Revenue &amp; billing</SectionHeading>
-            <Suspense key={`revenue-${scope}`} fallback={<SectionSkeleton label="revenue and billing" panels={["half", "half", "half", "half", "half", "half"]} />}>
-              <RevenueSection filters={filters} />
-            </Suspense>
-          </section>
+          {showRevenue && (
+            <section aria-labelledby="analytics-revenue" className="space-y-3">
+              <SectionHeading id="analytics-revenue">Revenue &amp; billing</SectionHeading>
+              <Suspense key={`revenue-${scope}`} fallback={<SectionSkeleton label="revenue and billing" panels={["half", "half", "half", "half", "half", "half"]} />}>
+                <RevenueSection filters={filters} />
+              </Suspense>
+            </section>
+          )}
 
           <section aria-labelledby="analytics-subscribers" className="space-y-3">
             <SectionHeading id="analytics-subscribers">Subscribers</SectionHeading>
@@ -105,7 +111,7 @@ export default async function AnalyticsPage({
           <section aria-labelledby="analytics-mikrotik" className="space-y-3">
             <SectionHeading id="analytics-mikrotik">MikroTik</SectionHeading>
             <Suspense key={`routers-${scope}`} fallback={<SectionSkeleton label="router performance" panels={["wide"]} />}>
-              <RoutersSection filters={filters} />
+              <RoutersSection filters={filters} showRevenue={showRevenue} />
             </Suspense>
           </section>
         </div>

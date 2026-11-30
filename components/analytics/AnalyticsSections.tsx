@@ -64,7 +64,7 @@ function Segmented<T extends string>({
 
 // ------------------------------------------------------------------ summary
 
-export async function SummarySection({ filters }: { filters: AnalyticsFilters }) {
+export async function SummarySection({ filters, showRevenue = true }: { filters: AnalyticsFilters; showRevenue?: boolean }) {
   const result = await getAnalyticsSummary(filters);
   if (!result.success) return <SectionError message={result.message} requestId={result.requestId} />;
   const { context, kpis, paymentsTrend } = result.data;
@@ -91,9 +91,9 @@ export async function SummarySection({ filters }: { filters: AnalyticsFilters })
         {context.routerName ?? "All MikroTik routers"} · {period}
         {context.period !== "CUSTOM" && <> · {dateRangeLabel(context.from, context.to)}</>} ({context.timezone}) · Updated {updated}
       </p>
-      <KpiRow kpis={kpis} period={period} />
+      <KpiRow kpis={kpis} period={period} showMoney={showRevenue} />
 
-      <PanelCard
+      {showRevenue && <PanelCard
         title="Payments trend"
         period={period}
         helper={`Compared with ${dateRangeLabel(context.previousFrom, context.previousTo)}. Expenses show on All; Hotspot and PPPoE filter the trend by service.`}
@@ -118,7 +118,7 @@ export async function SummarySection({ filters }: { filters: AnalyticsFilters })
         }
       >
         <PanelBody panel={paymentsTrend}>{(trend) => <PaymentsTrendBody trend={trend} />}</PanelBody>
-      </PanelCard>
+      </PanelCard>}
     </div>
   );
 }
@@ -435,14 +435,14 @@ const STATUS_STYLE: Record<string, string> = {
   UNKNOWN: "bg-zinc-400",
 };
 
-export async function RoutersSection({ filters }: { filters: AnalyticsFilters }) {
+export async function RoutersSection({ filters, showRevenue = true }: { filters: AnalyticsFilters; showRevenue?: boolean }) {
   const result = await getAnalyticsRouters(filters);
   if (!result.success) return <SectionError message={result.message} requestId={result.requestId} />;
   const { context, performance } = result.data;
   const table = performance.status === "AVAILABLE" ? performance.data : null;
 
   return (
-    <PanelCard title="MikroTik performance" period={periodLabel(context)} helper="Revenue, sessions, and data per router">
+    <PanelCard title="MikroTik performance" period={periodLabel(context)} helper={showRevenue ? "Revenue, sessions, and data per router" : "Subscribers, sessions, and data per router"}>
       {/* the seven columns stay in place while loading has failed or nothing qualifies */}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-sm">
@@ -451,15 +451,15 @@ export async function RoutersSection({ filters }: { filters: AnalyticsFilters })
               <th scope="col" className="py-2 pr-3 font-medium">Router</th>
               <th scope="col" className="px-3 py-2 font-medium">Status</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Subs</th>
-              <th scope="col" className="px-3 py-2 text-right font-medium">Revenue</th>
+              {showRevenue && <th scope="col" className="px-3 py-2 text-right font-medium">Revenue</th>}
               <th scope="col" className="px-3 py-2 text-right font-medium">Sessions</th>
               <th scope="col" className="px-3 py-2 text-right font-medium">Data</th>
-              <th scope="col" className="w-40 py-2 pl-3 font-medium">Share</th>
+              {showRevenue && <th scope="col" className="w-40 py-2 pl-3 font-medium">Share</th>}
             </tr>
           </thead>
           <tbody>
             {table?.rows.map((row) => {
-              const share = Math.min(100, Math.max(0, Number.parseFloat(row.revenueSharePercent) || 0));
+              const share = Math.min(100, Math.max(0, Number.parseFloat(row.revenueSharePercent ?? "") || 0));
               return (
                 <tr key={row.routerId} className="border-b border-border last:border-0">
                   <th scope="row" className="py-2.5 pr-3 font-medium text-foreground">{row.routerName}</th>
@@ -470,17 +470,17 @@ export async function RoutersSection({ filters }: { filters: AnalyticsFilters })
                     </span>
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{formatCount(row.subscriberCount)}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums"><Amount value={row.revenueAmount} currency={row.currency} /></td>
+                  {showRevenue && <td className="px-3 py-2.5 text-right tabular-nums"><Amount value={row.revenueAmount} currency={row.currency} /></td>}
                   <td className="px-3 py-2.5 text-right tabular-nums">{formatCount(row.sessionCount)}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{formatBytes(row.dataTransferredBytes)}</td>
-                  <td className="py-2.5 pl-3">
+                  {showRevenue && <td className="py-2.5 pl-3">
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                         <div className="h-1.5 rounded-full" style={{ width: `${share}%`, background: "var(--viz-1)" }} />
                       </div>
                       <span className="w-12 text-right text-xs tabular-nums text-muted-foreground">{formatDecimal(row.revenueSharePercent)}%</span>
                     </div>
-                  </td>
+                  </td>}
                 </tr>
               );
             })}
@@ -492,7 +492,7 @@ export async function RoutersSection({ filters }: { filters: AnalyticsFilters })
       ) : table.rows.length === 0 ? (
         <div className="mt-4"><PanelNote>No routers in this scope.</PanelNote></div>
       ) : (
-        table.unattributedRevenue != null && (
+        showRevenue && table.unattributedRevenue != null && (
           <p className="mt-3 border-t border-border pt-3 text-right text-xs text-muted-foreground">
             Not attributed to a router: <Amount value={table.unattributedRevenue} currency={table.currency} />
           </p>

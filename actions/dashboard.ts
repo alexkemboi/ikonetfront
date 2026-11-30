@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { apiFetch, isUnauthorized } from "@/lib/apiClient";
+import { analyticsApiQuery, type AnalyticsFilters } from "@/lib/analytics/filters";
+import type { DashboardRevenue, Loaded } from "@/lib/types/analytics";
 import type {
   AdminDashboardLoadResult,
   AdminDashboardResponse,
@@ -57,4 +59,20 @@ export async function getDashboardOverview(): Promise<DashboardOverviewLoadResul
     },
     requestId: res.requestId,
   };
+}
+
+/**
+ * The Overview's revenue charts for the selected dates (`GET /dashboard/revenue`). The backend
+ * answers 403 to a role without the REVENUE_DASHBOARD right; the page asks only when the role holds it.
+ */
+export async function getDashboardRevenue(filters: AnalyticsFilters): Promise<Loaded<DashboardRevenue>> {
+  const res = await apiFetch<DashboardRevenue>(`/dashboard/revenue?${analyticsApiQuery(filters, { interval: true })}`, {
+    auth: "required",
+    cache: "no-store",
+  });
+  if (isUnauthorized(res)) redirect("/signout?reason=session-expired");
+  if (!res.success || !res.data) {
+    return { success: false, message: res.message, requestId: res.requestId };
+  }
+  return { success: true, data: res.data, requestId: res.requestId };
 }

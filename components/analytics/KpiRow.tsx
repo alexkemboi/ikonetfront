@@ -30,8 +30,11 @@ function Kpi<T>({
   );
 }
 
-/** The eight headline figures, in a fixed order. A figure that could not be read shows a dash, never a zero. */
-export function KpiRow({ kpis, period }: { kpis: AnalyticsKpis; period: string }) {
+/**
+ * The eight headline figures, in a fixed order. A figure that could not be read shows a dash, never a zero.
+ * Without revenue access (showMoney false) the money figures are left out, not shown as dashes.
+ */
+export function KpiRow({ kpis, period, showMoney = true }: { kpis: AnalyticsKpis; period: string; showMoney?: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Kpi
@@ -40,14 +43,14 @@ export function KpiRow({ kpis, period }: { kpis: AnalyticsKpis; period: string }
         value={(d) => formatCount(d.count)}
         detail={(d) => `+${formatCount(d.newInPeriod)} new · ${period}`}
       />
-      <Kpi
+      {showMoney && <Kpi
         label="Revenue"
         panel={kpis.revenue}
         money
         value={(d) => <Amount value={d.amount} currency={d.currency} />}
         detail={() => period}
-      />
-      <Kpi
+      />}
+      {showMoney && <Kpi
         label="ARPU"
         panel={kpis.arpu}
         money
@@ -55,7 +58,7 @@ export function KpiRow({ kpis, period }: { kpis: AnalyticsKpis; period: string }
         detail={(d) =>
           d.amount == null ? `No paying subscriber in ${d.windowDays} days` : `Last ${d.windowDays} days, per paying subscriber`
         }
-      />
+      />}
       <Kpi
         label="Sessions"
         panel={kpis.sessions}
@@ -75,13 +78,13 @@ export function KpiRow({ kpis, period }: { kpis: AnalyticsKpis; period: string }
         detail={() => "Open sessions"}
       />
       <Kpi label="Payments" panel={kpis.payments} value={(d) => formatCount(d.count)} detail={() => period} />
-      <Kpi
+      {showMoney && <Kpi
         label="Overdue"
         panel={kpis.overdue}
         money
         value={(d) => <Amount value={d.amount} currency={d.currency} />}
         detail={(d) => `${formatCount(d.invoiceCount)} ${d.invoiceCount === 1 ? "invoice" : "invoices"} past due`}
-      />
+      />}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { formatCompact, formatCount, formatDelta, formatMoney } from "@/lib/anal
 import { formatBytes } from "@/lib/utils/formatBytes";
 import type { BytesTrend, Comparison, CountTrend, PaymentsTrend } from "@/lib/types/analytics";
 
-function bucketTitle(iso: string | null, interval: string): string | undefined {
+export function bucketTitle(iso: string | null, interval: string): string | undefined {
   if (!iso) return undefined;
   // the bucket's own wall-clock date and time, whatever zone this browser is in
   const [date, time] = iso.split("T");
@@ -36,7 +36,7 @@ export function DeltaBadge({ deltaPercent, comparison }: { deltaPercent: string 
   );
 }
 
-function Totals({ items }: { items: Array<{ label: string; value: React.ReactNode }> }) {
+export function Totals({ items }: { items: Array<{ label: string; value: React.ReactNode }> }) {
   return (
     <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 sm:grid-cols-4">
       {items.map((item) => (
