@@ -97,7 +97,7 @@ export default async function OverviewDashboardPage({
  {/* 3b. Revenue analytics: collections, payment trend, day against the day before */}
  {showRevenue && (
   <AmountsVisibilityProvider>
-   <section aria-labelledby="overview-revenue" className="space-y-3">
+   <section aria-labelledby="overview-revenue" className="analytics-viz revenue-viz space-y-3">
     <SectionHeading id="overview-revenue">Revenue</SectionHeading>
     <AnalyticsFilterBar
      filters={filters}

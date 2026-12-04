@@ -356,3 +356,9 @@
   --viz-heat-4: #86b6ef;
   --viz-heat-5: #cde2fb;
 }
+
+/* Overview revenue: bars and lines in the brand blue, in both themes. */
+.analytics-viz.revenue-viz,
+.dark .analytics-viz.revenue-viz {
+  --viz-1: #5998e6;
+}
