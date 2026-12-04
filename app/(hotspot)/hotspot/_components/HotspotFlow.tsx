@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { CheckCircle2 } from "lucide-react";
 import ActivateTab from "./ActivateTab";
 import BuyTab from "./BuyTab";
@@ -9,6 +9,8 @@ import { HotspotPackage, type ReconnectResponseData } from "@/lib/types/hotspot"
 import type { PortalRouter } from "@/lib/hotspot/portalRouter";
 
 export type Tab = "activate" | "buy";
+
+const noSubscription = () => () => {};
 
 interface HotspotFlowProps {
   packages: HotspotPackage[];
@@ -38,16 +40,15 @@ export default function HotspotFlow({
   tab,
   onTabChange,
 }: HotspotFlowProps) {
-  const [ownTab, setActiveTab] = useState<Tab>("buy");
-  const activeTab = tab ?? ownTab;
-  const [reconnected, setReconnected] = useState<ReconnectResponseData | null>(null);
-
+  const [ownTab, setActiveTab] = useState<Tab | null>(null);
   // Keep the first client render identical to the server, then apply URL state after hydration.
-  useEffect(() => {
-    if (tab !== undefined) return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("tab") === "activate") setActiveTab("activate");
-  }, [tab]);
+  const urlTab = useSyncExternalStore(
+    noSubscription,
+    (): Tab | null => (new URLSearchParams(window.location.search).get("tab") === "activate" ? "activate" : null),
+    () => null,
+  );
+  const activeTab = tab ?? ownTab ?? urlTab ?? "buy";
+  const [reconnected, setReconnected] = useState<ReconnectResponseData | null>(null);
 
   // A device that already paid (and lost its connection to a power cut or a Wi-Fi drop) is
   // signed back in by the backend, so the customer is not left with "buy" as the only choice.

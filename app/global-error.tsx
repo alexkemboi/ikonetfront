@@ -60,6 +60,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
                 <RotateCw className="h-4 w-4" />
                 Try again
               </button>
+              {/* a full page load on purpose: the root layout just crashed, so client navigation can't be trusted */}
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
               <a
                 href="/"
                 className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-[#103766] px-4 py-2 text-sm font-medium text-white hover:bg-[#1a4f8a]"
