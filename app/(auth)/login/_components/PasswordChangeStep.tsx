@@ -47,7 +47,10 @@ export default function PasswordChangeStep({
       }
       const res = await changeRequiredPassword(token, currentPassword, values.newPassword);
       if (!res.success) {
-        setError(res.message || "The password could not be changed.");
+        const message = res.message === "DATA_SOURCE_UNAVAILABLE" || res.message === "INTERNAL_ERROR"
+          ? "The password could not be saved right now. Try again in a moment."
+          : res.message || "The password could not be changed.";
+        setError(res.requestId ? `${message} Ref: ${res.requestId}` : message);
         return;
       }
       await onChanged();
